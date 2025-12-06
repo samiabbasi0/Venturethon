@@ -1,0 +1,572 @@
+{
+  "name": "Slide Populator",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const input = $input.first().json.body.data.bot.metadata.external_id;\n\n// Safety check\nif (!input || typeof input !== \"string\") {\n  return [{ json: { meetingId: null } }];\n}\n\n// Extract numeric part after \"meeting-\"\nconst meetingIdString = input.split(\"-\")[1] || \"\";\nconst meetingId = meetingIdString ? Number(meetingIdString) : null;\n\nreturn [{ json: { meetingId } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        64
+      ],
+      "id": "ef7f04ca-638e-418d-8294-11714d625c5f",
+      "name": "Scrap Meeting id from Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Transcript",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -896,
+        64
+      ],
+      "id": "fe3decca-4b7e-4a50-9637-c1f3b2d6655b",
+      "name": "Live Transcript from Call",
+      "webhookId": "02bac490-4e01-4777-bad6-7fa511ff055d"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select cast(count(*) as int) as row_exists\nfrom meeting_transcripts\nwhere meeting_id = '{{ $json.meetingId }}';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -448,
+        64
+      ],
+      "id": "74a86e8c-4144-43c3-9a8c-44eacee87914",
+      "name": "Check meeting id inside the supabase",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9a9f92d2-7317-458d-a820-f723e0bc8e98",
+              "leftValue": "={{ $json.row_exists }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -224,
+        64
+      ],
+      "id": "25b5b13d-6ac0-4243-97d9-11476ab26002",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE meeting_transcripts\nSET transcript = transcript || ' ' || '{{ $(\"Live Transcript from Call\").item.json.body.data.data.words.map(w => w.text).join(\" \").replace(/'/g,\"''\") }}'\nWHERE meeting_id::text = '{{ $(\"Scrap Meeting id from Webhook\").item.json.meetingId }}';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        -32
+      ],
+      "id": "9ae0573d-813a-44c5-829c-3f417c496c9c",
+      "name": "Update the row",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO meeting_transcripts (meeting_id, transcript)\nVALUES (\n  {{ $('Scrap Meeting id from Webhook').item.json.meetingId }},\n  '{{ $node[\"Live Transcript from Call\"].json.body.data.data.words[0].text.replace(/'/g, \"''\") }}'\n);\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        160
+      ],
+      "id": "89cfa41c-2cef-4914-bba6-fddbabcd601c",
+      "name": "Insert New Row",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        -32
+      ],
+      "id": "e12079ce-4f72-4240-af55-83dd8ec7f9e8",
+      "name": "Wait",
+      "webhookId": "532ed46c-14f4-4493-9a9e-a64b86992e04"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        160
+      ],
+      "id": "eae11cc3-50a0-49b7-8438-afcf0fa1ea23",
+      "name": "Wait1",
+      "webhookId": "eb2f859c-bbd1-4359-bd0e-c29a1ce3ea22"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2zI0L60BnHIhnfsv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/2zI0L60BnHIhnfsv",
+          "cachedResultName": "Slides Populator Subworkflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Meeting ID": "={{ $('Scrap Meeting id from Webhook').item.json.meetingId }}              "
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Meeting ID",
+              "displayName": "Meeting ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        160
+      ],
+      "id": "30c0046a-dbb9-46e9-ac52-399896745084",
+      "name": "Call 'Live transcript #2'1"
+    },
+    {
+      "parameters": {
+        "resource": "execution",
+        "returnAll": true,
+        "filters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "QOKwNCDxTxvpRr1G",
+            "mode": "list",
+            "cachedResultName": "Live transcript #2 (#QOKwNCDxTxvpRr1G)"
+          },
+          "status": "waiting"
+        },
+        "options": {
+          "activeWorkflows": false
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        448,
+        -32
+      ],
+      "id": "d8538804-5770-4eb3-96b6-2340c82365db",
+      "name": "Executions",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get items coming directly from previous node (Executions)\nconst items = $input.all();\n\n// If there are no items or the first item has no data, mark hasData false\nif (!items || items.length === 0 || Object.keys(items[0].json || {}).length === 0) {\n  return [{ json: { hasData: false } }];\n}\n\n// Otherwise, we have real data\nreturn [{ json: { hasData: true } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        -32
+      ],
+      "id": "674c7c17-73a9-41e9-98c4-9c8a63d68955",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "74473699-76a7-4fe4-9bfd-9af25bfbf09c",
+              "leftValue": "={{ $json.hasData }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        -32
+      ],
+      "id": "efefbf63-8e60-43b1-9297-acaa72301b5f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "resource": "execution",
+        "returnAll": true,
+        "filters": {
+          "workflowId": {
+            "__rl": true,
+            "value": "QOKwNCDxTxvpRr1G",
+            "mode": "list",
+            "cachedResultName": "Live transcript #2 (#QOKwNCDxTxvpRr1G)"
+          },
+          "status": "waiting"
+        },
+        "options": {
+          "activeWorkflows": false
+        },
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        448,
+        160
+      ],
+      "id": "fd112265-8055-4028-b900-a7d46725f1ec",
+      "name": "Executions1",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get items coming directly from previous node (Executions)\nconst items = $input.all();\n\n// If there are no items or the first item has no data, mark hasData false\nif (!items || items.length === 0 || Object.keys(items[0].json || {}).length === 0) {\n  return [{ json: { hasData: false } }];\n}\n\n// Otherwise, we have real data\nreturn [{ json: { hasData: true } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        160
+      ],
+      "id": "8b9cf94e-3fbd-45a3-ba2a-1d1d816f6b21",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "74473699-76a7-4fe4-9bfd-9af25bfbf09c",
+              "leftValue": "={{ $json.hasData }}",
+              "rightValue": "false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        160
+      ],
+      "id": "ae1b5c70-606a-4264-8539-d6fca1359c30",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "2zI0L60BnHIhnfsv",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/2zI0L60BnHIhnfsv",
+          "cachedResultName": "Slides Populator Subworkflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Meeting ID": "={{ $('Scrap Meeting id from Webhook').item.json.meetingId }}"
+          },
+          "matchingColumns": [
+            "Meeting ID"
+          ],
+          "schema": [
+            {
+              "id": "Meeting ID",
+              "displayName": "Meeting ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1120,
+        -32
+      ],
+      "id": "6e29c75c-7e54-442b-acc2-6e14a62577ce",
+      "name": "Call 'Slides Populator Subworkflow'",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "notesInFlow": false
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Scrap Meeting id from Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check meeting id inside the supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Transcript from Call": {
+      "main": [
+        [
+          {
+            "node": "Scrap Meeting id from Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check meeting id inside the supabase": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Update the row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Insert New Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update the row": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert New Row": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Executions1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executions": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Call 'Slides Populator Subworkflow'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executions1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Call 'Live transcript #2'1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b9977966-66af-42ef-bfaf-499857501161",
+  "meta": {
+    "instanceId": "3177a4af89b64303398b2595826eca712ebf06a8f092525a935f49e1654f756b"
+  },
+  "id": "AF7gSeBxKxCjThjj",
+  "tags": []
+}

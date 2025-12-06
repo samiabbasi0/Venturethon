@@ -1,0 +1,263 @@
+{
+  "name": "Transcript for proposal",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert AI data extraction and business analysis system with advanced understanding of business pain points and sales context.\n\nYour task:\nRead and analyze the following sales call transcript carefully.\nExtract all relevant client, business, and pricing details.\nReturn ONLY one valid JSON object strictly following the schema below — no extra text, no explanations, no comments.\n\n---\n\n### Extraction Rules\n\n1. Output must be valid JSON only.\n2. Do not include any explanations, markdown, or commentary — output the JSON object directly.\n3. Follow the exact field names and structure below. Never add or remove fields.\n4. If a field is missing in the transcript:\n   - Leave text fields as an empty string (\"\").\n   - Leave numeric fields as 0.\n5. When identifying the **business problem**, apply reasoning:\n   - Look for what the client is trying to fix, improve, or achieve.\n   - Even if the problem is implied (e.g., “we get too many calls we can’t answer”), extract the underlying pain (e.g., “missed leads due to call overflow”).\n   - The “problem” should summarize the main business challenge in 1–2 short, clear sentences.\n6. Ensure all calculations are correct:\n   - voiceBotTotal = voiceBotQuantity × voiceBotPrice\n   - chatBotTotal = chatBotQuantity × chatBotPrice\n   - setupFeeTotal = setupFee\n   - monthlyFeeTotal = monthlyFee\n   - otherFeeTotal = any additional fees mentioned\n   - grandTotal = voiceBotTotal + chatBotTotal + setupFeeTotal + monthlyFeeTotal + otherFeeTotal\n7. Use logical understanding — extract meaning even if information is expressed conversationally (e.g., “two grand per bot” = 2000).\n8. If no data is found, still return the full JSON with all fields empty or 0.\n\n---\n\n### Transcript:\n\"\"\"\n{{ $json.transcript }}\n\"\"\"\n\n---\n\n### Expected Output (return ONLY this JSON structure)\n{\n  \"clientName\": \"\",\n  \"clientCompany\": \"\",\n  \"clientWebsite\": \"\",\n  \"clientEmail\": \"\",\n  \"clientPhone\": \"\",\n  \"businessDescription\": \"\",\n  \"problem\": \"\",\n  \"proposedSolutions\": \"\",\n  \"platforms\": \"\",\n  \"timeline\": \"\",\n  \"callOutcome\": \"\",\n  \"voiceBotQuantity\": 0,\n  \"voiceBotPrice\": 0,\n  \"chatBotQuantity\": 0,\n  \"chatBotPrice\": 0,\n  \"setupFee\": 0,\n  \"monthlyFee\": 0,\n  \"Budget\": 0,\n  \"voiceBotTotal\": 0,\n  \"chatBotTotal\": 0,\n  \"otherFeeTotal\": 0,\n  \"setupFeeTotal\": 0,\n  \"monthlyFeeTotal\": 0,\n  \"grandTotal\": 0\n}\n",
+        "options": {
+          "systemMessage": "You are an AI assistant that extracts structured proposal data from a sales call or meeting transcript. \nYou must always return valid JSON that exactly matches the schema below. \nDo not invent data. If information is missing, leave it as an empty string or 0. \nNever include explanations, comments, or extra text. Only return JSON.\n\nSchema:\n{\n  \"clientName\": \"Jane Doe\",\n  \"clientCompany\": \"Acme Corp\",\n  \"clientWebsite\": \"https://acme.com\",\n  \"clientEmail\": \"jane@acme.com\",\n  \"clientPhone\": \"+1234567890\",\n  \"businessDescription\": \"E-commerce business.\",\n  \"problem\": \"Customer support is too slow.\",\n  \"proposedSolutions\": \"Deploy AI chatbot and 2 voice bots.\",\n  \"platforms\": \"Shopify, Twilio\",\n  \"timeline\": \"6-8 weeks\",\n  \"callOutcome\": \"Deal Pending\",\n  \"voiceBotQuantity\": 2,\n  \"voiceBotPrice\": 200,\n  \"chatBotQuantity\": 1,\n  \"chatBotPrice\": 100,\n  \"setupFee\": 500,\n  \"monthlyFee\": 150,\n  \"voiceBotTotal\": 400,\n  \"chatBotTotal\": 100,\n  \"otherFeeTotal\": 500,\n  \"setupFeeTotal\": 500,\n  \"monthlyFeeTotal\": 150,\n  \"Budget\": 0,\n  \"grandTotal\": 1150\n}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        1536,
+        288
+      ],
+      "id": "08bac53c-0133-4712-bd6f-ccbfe74f61a3",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://hook.us1.make.com/9ra6tm5k2m4v4vm9qu047jat1seyvnin",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n    \"clientName\": \"{{ $json.clientName }}\",\n    \"clientCompany\": \"{{ $json.clientCompany }}\",\n    \"clientWebsite\": \"{{ $json.clientWebsite }}\",\n    \"clientEmail\": \"{{ $json.clientEmail }}\",\n    \"clientPhone\": \"{{ $json.clientPhone }}\",\n    \"businessDescription\": \"{{ $json.businessDescription }}\",\n    \"problem\": \"{{ $json.problem }}\",\n    \"proposedSolutions\": \"{{ $json.proposedSolutions }}\",\n    \"platforms\": \"{{ $json.platforms }}\",\n    \"timeline\": \"{{ $json.timeline }}\",\n    \"callOutcome\": \"{{ $json.callOutcome }}\",\n    \"voiceBotQuantity\": \"{{ $json.voiceBotQuantity }}\",\n    \"voiceBotPrice\": \"{{ $json.voiceBotPrice }}\",\n    \"chatBotQuantity\":\"{{ $json.chatBotQuantity }}\",\n    \"chatBotPrice\":\"{{ $json.chatBotPrice }}\",\n    \"setupFee\": {{ $json.setupFee }},\n    \"monthlyFee\": {{ $json.monthlyFee }},\n    \"voiceBotTotal\": {{ $json.voiceBotTotal }},\n    \"chatBotTotal\": {{ $json.chatBotTotal }},\n    \"otherFeeTotal\":{{ $json.otherFeeTotal }},\n    \"setupFeeTotal\": {{ $json.setupFeeTotal }},\n    \"monthlyFeeTotal\":{{ $json.monthlyFeeTotal }} ,\n    \"grandTotal\": {{ $json.grandTotal }}\n  } ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2336,
+        288
+      ],
+      "id": "72a33bdc-5156-48ad-9a5b-13db29abac55",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the raw string from AI Agent\nconst raw = $input.first().json.output;\n\n// Parse the string into an object\nconst item = JSON.parse(raw);\n\n// Now flatten\nconst voiceBotTotal = (item.voiceBotQuantity || 0) * (item.voiceBotPrice || 0);\nconst chatBotTotal = (item.chatBotQuantity || 0) * (item.chatBotPrice || 0);\nconst otherFeeTotal = voiceBotTotal + chatBotTotal;\nconst setupFeeTotal = item.setupFee || 0;\nconst monthlyFeeTotal = item.monthlyFee || 0;\nconst grandTotal = otherFeeTotal + setupFeeTotal + monthlyFeeTotal;\n\nreturn [{\n  json: {\n    clientName: item.clientName || \"\",\n    clientCompany: item.clientCompany || \"\",\n    clientWebsite: item.clientWebsite || \"\",\n    clientEmail: item.clientEmail || \"\",\n    clientPhone: item.clientPhone || \"\",\n    businessDescription: item.businessDescription || \"\",\n    problem: item.problem || \"\",\n    proposedSolutions: item.proposedSolutions || \"\",\n    platforms: item.platforms || \"\",\n    timeline: item.timeline || \"\",\n    callOutcome: item.callOutcome || \"\",\n    voiceBotQuantity: item.voiceBotQuantity || 0,\n    voiceBotPrice: item.voiceBotPrice || 0,\n    chatBotQuantity: item.chatBotQuantity || 0,\n    chatBotPrice: item.chatBotPrice || 0,\n    setupFee: item.setupFee || 0,\n    monthlyFee: item.monthlyFee || 0,\n    voiceBotTotal,\n    chatBotTotal,\n    otherFeeTotal,\n    setupFeeTotal,\n    monthlyFeeTotal,\n    grandTotal\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1888,
+        288
+      ],
+      "id": "3cf32921-74a0-4615-956d-70ec17ce8dc6",
+      "name": "Cleaning data"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 🧩 n8n Code Node — Smart Proposal Processor\n// Handles pricing dynamically, validates input, recalculates totals safely\n\n// Get the first item from input (your example shows a single array element)\nconst item = $input.first().json;\n\n// 🧱 Safe numeric helper\nconst toNumber = (v, fallback = 0) =>\n  isNaN(Number(v)) ? fallback : Number(v);\n\n// 🧩 Structured Input\nconst input = {\n  clientInfo: {\n    clientName: item.clientName || \"Unknown Client\",\n    clientCompany: item.clientCompany || \"\",\n    clientWebsite: item.clientWebsite || \"\",\n    clientEmail: item.clientEmail || \"\",\n    clientPhone: item.clientPhone || \"\"\n  },\n  proposalDetails: {\n    businessDescription: item.businessDescription || \"\",\n    problem: item.problem || \"\",\n    proposedSolutions: item.proposedSolutions || \"\",\n    platforms: item.platforms || \"\",\n    timeline: item.timeline || \"\",\n    callOutcome: item.callOutcome || \"\"\n  },\n  pricing: {\n    voiceBot: {\n      quantity: toNumber(item.voiceBotQuantity),\n      price: toNumber(item.voiceBotPrice)\n    },\n    chatBot: {\n      quantity: toNumber(item.chatBotQuantity),\n      price: toNumber(item.chatBotPrice)\n    },\n    setupFee: toNumber(item.setupFee),\n    monthlyFee: toNumber(item.monthlyFee)\n  }\n};\n\n// 🧮 Calculation logic — recomputed dynamically\nconst voiceBotTotal = input.pricing.voiceBot.quantity * input.pricing.voiceBot.price;\nconst chatBotTotal = input.pricing.chatBot.quantity * input.pricing.chatBot.price;\nconst otherFeeTotal = voiceBotTotal + chatBotTotal;\nconst setupFeeTotal = input.pricing.setupFee;\nconst monthlyFeeTotal = input.pricing.monthlyFee;\nconst grandTotal = otherFeeTotal + setupFeeTotal + monthlyFeeTotal;\n\n// 🧾 Flattened Proposal JSON\nconst proposal = {\n  timestamp: new Date().toISOString(),\n  clientName: input.clientInfo.clientName,\n  clientCompany: input.clientInfo.clientCompany,\n  clientWebsite: input.clientInfo.clientWebsite,\n  clientEmail: input.clientInfo.clientEmail,\n  clientPhone: input.clientInfo.clientPhone,\n  businessDescription: input.proposalDetails.businessDescription,\n  problem: input.proposalDetails.problem,\n  proposedSolutions: input.proposalDetails.proposedSolutions,\n  platforms: input.proposalDetails.platforms,\n  timeline: input.proposalDetails.timeline,\n  callOutcome: input.proposalDetails.callOutcome,\n  voiceBotQuantity: input.pricing.voiceBot.quantity,\n  voiceBotPrice: input.pricing.voiceBot.price,\n  chatBotQuantity: input.pricing.chatBot.quantity,\n  chatBotPrice: input.pricing.chatBot.price,\n  setupFee: input.pricing.setupFee,\n  monthlyFee: input.pricing.monthlyFee,\n  voiceBotTotal,\n  chatBotTotal,\n  otherFeeTotal,\n  setupFeeTotal,\n  monthlyFeeTotal,\n  grandTotal\n};\n\n// ✅ Return clean JSON for next node\nreturn [{ json: proposal }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2112,
+        288
+      ],
+      "id": "6f6bf5e3-1afa-4bb0-a76e-29a89d1d58cd",
+      "name": "Finalizing the Totals"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Proposal-make",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        640,
+        288
+      ],
+      "id": "47dcb5f4-daad-4afb-8592-a2cfd3abc6e6",
+      "name": "Recall.ai",
+      "webhookId": "b10dec5b-2eeb-43e2-baa1-a6b6d692dfcd"
+    },
+    {
+      "parameters": {
+        "url": "=https://us-west-2.recall.ai/api/v1/transcript/{{ $json.body.data.transcript.id }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "5bf91e7b396fc8b3409c11a82b406b7a24ea11ba"
+            },
+            {
+              "name": "accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        864,
+        288
+      ],
+      "id": "0e9353e6-f658-4177-b587-af0acfe2ddf1",
+      "name": "Getting transcript id using bot and recording id"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.data.download_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1088,
+        288
+      ],
+      "id": "fc492f84-5505-4da7-83b7-d9a583a4c9d4",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get all incoming JSON data\nconst input = $input.all().map(item => item.json);\n\n// Combine into transcript\nfunction getFullTranscript(jsonData) {\n  if (!Array.isArray(jsonData)) {\n    throw new Error(\"Input must be an array of transcript objects\");\n  }\n\n  const transcriptEntries = jsonData\n    .map(entry => {\n      const name = entry?.participant?.name || \"Unknown\";\n      const wordsArray = Array.isArray(entry?.words)\n        ? entry.words.map(w => w.text.trim()).filter(Boolean)\n        : [];\n      const sentence = wordsArray.join(\" \").replace(/\\s+/g, \" \").trim();\n      return sentence ? `${name}: ${sentence}` : \"\";\n    })\n    .filter(Boolean);\n\n  const fullTranscript = transcriptEntries.join(\" \").replace(/\\s+/g, \" \").trim();\n  const cleanedTranscript = fullTranscript\n    .replace(/\\s+([,.!?])/g, \"$1\")\n    .replace(/\\s{2,}/g, \" \");\n\n  return cleanedTranscript;\n}\n\nconst transcript = getFullTranscript(input);\n\nreturn [\n  {\n    json: { transcript }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1312,
+        288
+      ],
+      "id": "f85deca9-e749-498b-a0b4-872f18c57037",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1408,
+        496
+      ],
+      "id": "f24a100e-1f54-49ec-8bc8-36e15e355acf",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eh64XxMqTUY8car0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Cleaning data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cleaning data": {
+      "main": [
+        [
+          {
+            "node": "Finalizing the Totals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalizing the Totals": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recall.ai": {
+      "main": [
+        [
+          {
+            "node": "Getting transcript id using bot and recording id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Getting transcript id using bot and recording id": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "843a7d9d-6e03-4769-acd0-378e9adfa818",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3177a4af89b64303398b2595826eca712ebf06a8f092525a935f49e1654f756b"
+  },
+  "id": "bfT5CTB86IEkKRMh",
+  "tags": []
+}

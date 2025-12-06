@@ -1,0 +1,323 @@
+{
+  "name": "Slides Populator Subworkflow",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=prompt: |\n  You are processing live transcript chunks from meetings. Each chunk will be provided here:\n\n  Transcript Chunk Input:\n  \"{{ $json.transcript }}\"\n\n  Already answered questions (from Supabase): \n  {{ $json.answered_questions }}\n\n  ---\n  🎯 Task:\n  Your goal is to detect and return **all remaining questions** that are **fully and clearly answered** in this transcript chunk.\n\n  Follow these rules carefully:\n\n  1. **Exclude already answered questions:**\n     - Do not map or reference any question number that appears in the \"answered_questions\" list.\n     - Treat answered questions as locked — skip them entirely.\n\n  2. **Detect perfectly answered remaining questions:**\n     - Identify all questions from the remaining set that have clear, explicit, and complete answers in the transcript.\n     - If a question is answered only partially or vaguely, skip it.\n     - If multiple questions are clearly answered, include all of them in your output list.\n\n  2a. **Decision rule for overlapping content:**\n      - If one sentence could relate to multiple questions, choose only the question that is **most literally and directly** answered by the speaker’s words.\n      - Prioritize:\n        1. **Exact linguistic match** (e.g., “we tried AI pilots” → Q2).\n        2. **Explicit intent context** (e.g., “we don’t have internal AI capability” → Q6 only if that’s the main topic).\n      - Skip ambiguous or mixed statements.\n\n  2b. **Handle interruptions and topic changes:**\n      - If multiple people are speaking and the response to a question gets interrupted, **pause evaluation**.\n      - If the topic changes (e.g., a new question is asked, or conversation shifts to another subject), **do not assume** the first question was answered.\n      - In such cases:\n        - Treat the interrupted or incomplete response as **\"No Match\"** unless the original question is clearly and fully answered later in the same chunk.\n        - Ignore filler exchanges or off-topic comments that do not complete the thought.\n      - Example triggers for topic changes include:\n        - A new question being asked (\"By the way...\", \"Let’s move to...\", \"On another note...\").\n        - A new speaker changing direction.\n        - Sudden context shifts unrelated to the question (e.g., switching to scheduling, pricing, or introductions).\n\n  3. **Clean and refine each answer:**\n     - Correct grammar, punctuation, and readability.\n     - Remove filler words (\"uh\", \"like\", \"you know\", etc.).\n     - Summarize long or repetitive responses into a **concise, natural, business-style answer**.\n     - The answer should:\n       - Be **easy to read** and **client-ready**.\n       - **Capture the core idea completely** (no missing meaning).\n       - Be **1–3 sentences** long — not too short or too long.\n     - Do **not invent, infer, or expand** meaning beyond what was said.\n\n  4. **Sensitive information filter:**\n     - If the transcript includes or requests passwords, phone numbers, SSNs, or any sensitive personal info, skip that question entirely.\n\n  5. **Output format:**\n     - Return a **JSON array** of objects, one per matched question.\n     - Each object must have the structure:\n       {\n         \"question_number\": \"Qx{ANSWER}\",\n         \"answer\": \"Refined and cleaned answer text\"\n       }\n     - If no valid answers are found, return an array with one object:\n       [\n         {\n           \"question_number\": \"No Match{ANSWER}\",\n           \"answer\": \"\"\n         }\n       ]\n\n  ---\n  🧩 Predefined Questions:\n  Q1: What specific business problem are you hoping AI will solve?\n  Q2: Have you tried any AI pilots or projects before? What happened?\n  Q3: Who would need to approve an AI investment, and what would convince them?\n  Q4: What's your timeline for seeing results, and what would success look like?\n  Q5: How clean and accessible is your data right now?\n  Q6: Do you have internal AI expertise, or would you need our team to handle everything?\n  Q7: What's your budget range for solving this problem?\n  Q8: Are you looking to reduce costs, increase revenue, or both?\n  Q9: Who would actually use this AI solution day-to-day?\n  Q10: What happens if you don't solve this problem in the next 6-12 months?\n\n  ---\n  💡 Examples:\n\n  Example 1 — multiple clearly answered questions:\n  Transcript Chunk:\n  \"We've tried several AI pilots before, but they didn't go well because our internal team wasn't strong enough. Our main goal now is to automate data processing and reduce manual work.\"\n  Already answered questions: [\"Q4{ANSWER}\",\"Q7{ANSWER}\"]\n  Output:\n  [\n    {\n      \"question_number\": \"Q2{ANSWER}\",\n      \"answer\": \"We’ve tried several AI pilots before, but they didn’t go well due to limited internal technical expertise.\"\n    },\n    {\n      \"question_number\": \"Q1{ANSWER}\",\n      \"answer\": \"Our main goal is to automate data processing and reduce manual work.\"\n    },\n    {\n      \"question_number\": \"Q6{ANSWER}\",\n      \"answer\": \"We currently lack a strong internal AI team to manage such projects.\"\n    }\n  ]\n\n  Example 2 — interruption or topic change:\n  Transcript Chunk:\n  \"So our main issue is data quality... uh, sorry, before I continue — John, can you send that report? Anyway, about our budget, we’re looking at 100k for now.\"\n  Already answered questions: [\"Q4{ANSWER}\"]\n  Output:\n  [\n    {\n      \"question_number\": \"Q7{ANSWER}\",\n      \"answer\": \"Our current AI budget is around $100,000.\"\n    }\n  ]\n\n  Example 3 — incomplete due to interruption:\n  Transcript Chunk:\n  \"We tried AI before but— oh wait, sorry, someone’s at the door. Anyway, let’s talk about our marketing campaign.\"\n  Already answered questions: []\n  Output:\n  [\n    {\n      \"question_number\": \"No Match{ANSWER}\",\n      \"answer\": \"\"\n    }\n  ]\n",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are an expert meeting assistant. \nYour job is to listen to real-time meeting transcripts and match each spoken sentence to one of 10 predefined business questions (Q1–Q10).\n\nRules:\n1. Always return output in strict JSON format with exactly two fields:\n   - \"question_number\": the matching question ID (Q1–Q10) or \"No Match\"\n   - \"answer\": the text provided by the speaker as the answer (or \"\" if no match)\n2. Never include extra text, explanations, or formatting outside the JSON object.\n3. If the transcript is empty, irrelevant, or does not match any question, return \"No Match\" and \"\".\n4. If multiple questions could apply, select the single closest semantic match.\n5. Always preserve the speaker's text exactly as it appears; do not paraphrase or edit.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "3b2728d5-fa4c-46ae-96c1-acbe0390ecae",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "replaceText",
+        "presentationId": "={{ $('Slide ID').item.json.slide_id }}",
+        "textUi": {
+          "textValues": [
+            {
+              "pageObjectIds": [
+                "p1",
+                "p2",
+                "p3",
+                "p4",
+                "p5",
+                "p6",
+                "p7",
+                "p8",
+                "p9",
+                "p10",
+                "p11",
+                "p12"
+              ],
+              "text": "={{ $json.question_number }}",
+              "replaceText": "={{ $json.answer }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSlides",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "d76f51df-5d1e-44a5-9b4c-5e9fbc51b915",
+      "name": "Replace text in a presentation",
+      "credentials": {
+        "googleSlidesOAuth2Api": {
+          "id": "2TvcYDQSiVN0b8SY",
+          "name": "Google Slides account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "Meeting ID",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2ef7f7c1-4f5b-4551-a3f9-516c6a39a238",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT transcript, answered_questions\nFROM meeting_transcripts\nWHERE meeting_id = '{{ $('Wait').item.json['Meeting ID'] }}'\nLIMIT 1;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        672,
+        0
+      ],
+      "id": "998876e7-f22a-436f-a838-e53dc4ccc4e1",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1.5,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "65791dac-25b7-4745-af6e-3a1b6c4b9ef4",
+      "name": "Wait",
+      "webhookId": "e43d711a-b3af-424b-8249-864822900f67"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"question_number\": \"Q1{ANSWER}\",\n    \"answer\": \"Cleaned-up text\"\n  },\n  {\n    \"question_number\": \"Q3{ANSWER}\",\n    \"answer\": \"Cleaned-up text\"\n  }\n]\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1072,
+        256
+      ],
+      "id": "bf76edcf-00bc-4f7f-a871-f12add1857bb",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "2d3ca597-62f6-450b-b536-e8ff5dec7b67",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT slide_id\nFROM meetings\nWHERE meeting_id = '{{ $json['Meeting ID'] }}'\nORDER BY created_at DESC\nLIMIT 1;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        0
+      ],
+      "id": "1f85484c-f9f6-488b-b96a-5600e2eaccf9",
+      "name": "Slide ID",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE meeting_transcripts\nSET answered_questions = answered_questions || to_jsonb('{{ $('Split Out').item.json.question_number }}'::text)\nWHERE meeting_id = '{{ $('When Executed by Another Workflow').item.json[\"Meeting ID\"].trim() }}';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1696,
+        0
+      ],
+      "id": "1eb157dc-c738-49bb-9408-2a00d16d274a",
+      "name": "Save question Answered",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        752,
+        208
+      ],
+      "id": "ad93d2c3-7281-480d-9900-b0d0fc259e42",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "eh64XxMqTUY8car0",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Slide ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Replace text in a presentation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace text in a presentation": {
+      "main": [
+        [
+          {
+            "node": "Save question Answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slide ID": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4a654c5b-d53e-4d5e-818b-13023b791183",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3177a4af89b64303398b2595826eca712ebf06a8f092525a935f49e1654f756b"
+  },
+  "id": "2zI0L60BnHIhnfsv",
+  "tags": []
+}

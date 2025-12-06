@@ -1,0 +1,325 @@
+{
+  "name": "Meeting started",
+  "nodes": [
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "mode": "name",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "meetings",
+          "mode": "list",
+          "cachedResultName": "meetings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "meeting_id": "={{ $('When meeting starts').item.json.body.payload.object.id }}",
+            "slide_id": "={{ $json.id }}",
+            "created_at": "2025-09-25T21:37:41"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "meeting_id",
+              "displayName": "meeting_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "client_id",
+              "displayName": "client_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "slide_id",
+              "displayName": "slide_id",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -48,
+        224
+      ],
+      "id": "efcd5e4e-bad0-4a5a-8ff9-44f2d54708ee",
+      "name": "Insert in Supabase",
+      "credentials": {
+        "postgres": {
+          "id": "eV0N32rqHt4Yz8r3",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "value": "=1NYKfeGDr3hXI0kfcR4y6WpkGrm-VsI2eSgvKLV7K5FE",
+          "mode": "id"
+        },
+        "name": "=BasAaas x Ibrahim",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -272,
+        224
+      ],
+      "id": "2da7cb2a-dd2b-4f20-932f-25279887de4b",
+      "name": "Copy Google Slide",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "vrjwCkK0aAXtMlyL",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f8e7c620-089a-4c36-8dac-fbd352793557",
+              "leftValue": "={{ $('When meeting starts').item.json.body.payload.object.topic }}",
+              "rightValue": "\"\"",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -720,
+        320
+      ],
+      "id": "b86f78ef-4a06-4565-adef-9b7b522c5d11",
+      "name": "We will use same meeting topic for those meeting in which we have to use live transcript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://us-west-2.recall.ai/api/v1/bot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Token a7239de450d1c23c8a62249cba5b953c1088e6ec"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"meeting_url\": \"https://us06web.zoom.us/j/3781363970?pwd=M0dmdDlKOFIxaXQ4VnFmMUtzd0l4dz09\",\n  \"recording_config\": {\n    \"transcript\": {\n      \"provider\": {\n        \"recallai_streaming\": {}\n      }\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -496,
+        416
+      ],
+      "id": "078539ee-2088-469b-b883-035db7a4ee22",
+      "name": "Demo BOT"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://us-west-2.recall.ai/api/v1/bot",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "a7239de450d1c23c8a62249cba5b953c1088e6ec"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"meeting_url\": \"https://us06web.zoom.us/j/{{ $('When meeting starts').item.json.body.payload.object.id }}\",\n  \"external_id\": \"meeting-{{ $('When meeting starts').item.json.body.payload.object.id }}\",\n  \"metadata\": {\n    \"external_id\": \"meeting-{{ $('When meeting starts').item.json.body.payload.object.id }}\"\n  },\n  \"recording_config\": {\n    \"transcript\": {\n      \"provider\": {\n        \"meeting_captions\": {}\n      }\n    },\n    \"realtime_endpoints\": [\n      {\n        \"type\": \"webhook\",\n        \"url\": \"https://primary-production-bd4d.up.railway.app/webhook/Transcript\",\n        \"events\": [\"transcript.data\"]\n      }\n    ]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -496,
+        224
+      ],
+      "id": "380413aa-2ed0-45fb-9463-77fb2d1956be",
+      "name": "Discovery Bot"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { currentTime: new Date().toString() } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        416
+      ],
+      "id": "d7a22950-1be5-4973-a8a1-fcab6c5e0e6a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ok",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -976,
+        320
+      ],
+      "id": "9f227174-4b1a-4f67-84f2-ae8ed9d2dcf2",
+      "name": "Webhook",
+      "webhookId": "d76a1c3f-4930-4ea1-b020-b4efda33a8bd"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Copy Google Slide": {
+      "main": [
+        [
+          {
+            "node": "Insert in Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "We will use same meeting topic for those meeting in which we have to use live transcript": {
+      "main": [
+        [
+          {
+            "node": "Discovery Bot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Demo BOT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demo BOT": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discovery Bot": {
+      "main": [
+        [
+          {
+            "node": "Copy Google Slide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "We will use same meeting topic for those meeting in which we have to use live transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "87fc49be-1a05-4c2d-b661-e675d37f2a99",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3177a4af89b64303398b2595826eca712ebf06a8f092525a935f49e1654f756b"
+  },
+  "id": "v2tClOpApOtCyDrm",
+  "tags": []
+}
